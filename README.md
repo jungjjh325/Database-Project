@@ -11,7 +11,9 @@ mysql -u root -p --default-character-set=utf8mb4 < sql/03_view.sql
 mysql -u root -p --default-character-set=utf8mb4 kbo < sql/04_select.sql
 ```
 
-`01_create.sql`은 `kbo` 데이터베이스를 지우고 새로 만든다. 테이블·열 이름이 한글이므로 `--default-character-set=utf8mb4`를 붙인다(MySQL Workbench에서는 파일을 열어 실행하면 된다).
+`01_create.sql`은 `kbo` 데이터베이스를 새로 만든다. 다시 실행하려면 먼저 `drop database kbo;`로 지운다. 테이블·열 이름이 한글이므로 명령줄에서는 `--default-character-set=utf8mb4`를 붙인다(MySQL Workbench에서는 파일을 열어 실행하면 된다).
+
+SQL 파일은 수업 실습(1~13주차)에서 배운 문법만 사용한다.
 
 ## 다시 만들기 (`tools/`)
 

@@ -152,6 +152,8 @@ def standings(year):
         pct = [r3(Decimal(w) / Decimal(w + l)) for w, l in zip(wins, losses)]
         if len(set(pct)) == len(pct) and min(losses) > 0:
             break
+    assert sum(wins) == sum(losses)
+    assert all(w + l + d == G for w, l, d in zip(wins, losses, draws))
     rows = sorted(zip(teams, wins, losses, draws, pct), key=lambda r: -r[4])
     return [(rank + 1, *r) for rank, r in enumerate(rows)]
 
@@ -164,30 +166,26 @@ w("-- 팀 이름·창단/해체 연도, 시즌별 참가팀수·경기수는 실
 w("-- 선수(이름·생년월일)와 모든 성적(개인 기록, 팀 승·패·무·순위)은 수업용 가상 데이터이다.")
 w("-- 입력 순서(외래키): 선수, 시즌, 팀 -> 타격기록, 투구기록, 팀순위")
 w("-- =====================================================================")
-w("SET NAMES utf8mb4;")
-w("USE kbo;")
+w("use kbo;")
 w("")
 w("-- ---------------------------------------------------------------------")
 w("-- 1. 선수 (가상 인물)")
 w("--    41 금하늘·42 원태민: 2008년 신생팀 히어로즈 입단 / 43 예준호·44 진서우: 2009년 신인")
 w("--    45 계민성(육성선수)·46 반석준(부상): 등록만 되어 있고 기록이 없는 선수")
 w("-- ---------------------------------------------------------------------")
-w("INSERT INTO 선수 (선수ID, 이름, 생년월일, 포지션) VALUES")
-w(",\n".join(f"  ({i}, '{n}', '{b}', '{p}')" for i, n, b, p in PLAYERS) + ";")
+w("\n".join(f"insert into 선수 values({i}, '{n}', '{b}', '{p}');" for i, n, b, p in PLAYERS))
 w("")
 w("-- ---------------------------------------------------------------------")
 w("-- 2. 시즌 (실제 KBO: 2007·2008년 126경기, 2009년 133경기, 각 8개 팀)")
 w("-- ---------------------------------------------------------------------")
-w("INSERT INTO 시즌 (연도, 참가팀수, 시즌경기수) VALUES")
-w(",\n".join(f"  ({y}, {len(PARTICIPANTS[y])}, {g})" for y, g in SEASONS.items()) + ";")
+w("\n".join(f"insert into 시즌 values({y}, {len(PARTICIPANTS[y])}, {g});" for y, g in SEASONS.items()))
 w("")
 w("-- ---------------------------------------------------------------------")
 w("-- 3. 팀 (실제 KBO 팀명과 그 이름으로 활동한 기간, 마지막시즌 NULL = 활동 중)")
 w("--    현대 유니콘스: 2007년 시즌 후 해체 / 히어로즈: 2008년 창단(스폰서명 우리·넥센·키움은 하나로 통일)")
 w("--    쌍방울 레이더스: 1999년 해체, 이 데이터의 시즌(2007~2009)에는 기록 없음")
 w("-- ---------------------------------------------------------------------")
-w("INSERT INTO 팀 (팀명, 첫시즌, 마지막시즌) VALUES")
-w(",\n".join(f"  ('{t}', {a}, {'NULL' if b is None else b})" for t, a, b in TEAMS) + ";")
+w("\n".join(f"insert into 팀 values('{t}', {a}, {'null' if b is None else b});" for t, a, b in TEAMS))
 w("")
 
 notes = {
@@ -203,7 +201,6 @@ name = {p[0]: p[1] for p in PLAYERS}
 w("-- ---------------------------------------------------------------------")
 w("-- 4. 타격기록 (가상 성적)  타율 = 안타 / 타수, 타수는 저장하지 않는다")
 w("-- ---------------------------------------------------------------------")
-w("INSERT INTO 타격기록 (타격ID, 선수ID, 연도, 팀명, 타석, 안타, 홈런, 타점, 타율) VALUES")
 rows, bid = [], 0
 for y in SEASONS:
     for t in PARTICIPANTS[y]:
@@ -213,15 +210,14 @@ for y in SEASONS:
             assert h <= pa and hr <= h
             note = notes.get((y, t, pid))
             c = f"  -- {name[pid]}" + (f": {note}" if note else "")
-            rows.append((f"  ({bid}, {pid}, {y}, '{t}', {pa}, {h}, {hr}, {rbi}, {avg})", c))
-w("\n".join(r + ("," if i < len(rows) - 1 else ";") + c for i, (r, c) in enumerate(rows)))
+            rows.append((f"insert into 타격기록 values({bid}, {pid}, {y}, '{t}', {pa}, {h}, {hr}, {rbi}, {avg})", c))
+w("\n".join(r + ";" + c for r, c in rows))
 w("")
 
 w("-- ---------------------------------------------------------------------")
 w("-- 5. 투구기록 (가상 성적)  아웃카운트 = 이닝 x 3")
 w("--    40 연규민: 2007년(현대)을 끝으로 은퇴 / 09 오세진: 2009년 LG로 FA 이적")
 w("-- ---------------------------------------------------------------------")
-w("INSERT INTO 투구기록 (투구ID, 선수ID, 연도, 팀명, 승, 패, 삼진, ERA, 아웃카운트) VALUES")
 rows, pid_ = [], 0
 team_w = {}
 for y in SEASONS:
@@ -232,21 +228,20 @@ for y in SEASONS:
             team_w[(y, t)] = team_w.get((y, t), 0) + wv
             note = notes.get((y, t, pid))
             c = f"  -- {name[pid]}" + (f": {note}" if note else "")
-            rows.append((f"  ({pid_}, {pid}, {y}, '{t}', {wv}, {lv}, {k}, {era}, {outs})", c))
-w("\n".join(r + ("," if i < len(rows) - 1 else ";") + c for i, (r, c) in enumerate(rows)))
+            rows.append((f"insert into 투구기록 values({pid_}, {pid}, {y}, '{t}', {wv}, {lv}, {k}, {era}, {outs})", c))
+w("\n".join(r + ";" + c for r, c in rows))
 w("")
 
 w("-- ---------------------------------------------------------------------")
 w("-- 6. 팀순위 (가상 성적)  시즌별 총승 = 총패, 승+패+무 = 시즌경기수, 승률 = 승/(승+패)")
 w("-- ---------------------------------------------------------------------")
-w("INSERT INTO 팀순위 (순위ID, 연도, 팀명, 순위, 승, 패, 무, 승률) VALUES")
 rows, rid = [], 0
 for y in SEASONS:
     for rank, t, wv, lv, dv, pct in standings(y):
         rid += 1
         assert team_w[(y, t)] <= wv
-        rows.append(f"  ({rid}, {y}, '{t}', {rank}, {wv}, {lv}, {dv}, {pct})")
-w(",\n".join(rows) + ";")
+        rows.append(f"insert into 팀순위 values({rid}, {y}, '{t}', {rank}, {wv}, {lv}, {dv}, {pct})")
+w("\n".join(r + ";" for r in rows))
 
 import sys
 open(sys.argv[1], "w", encoding="utf-8").write("\n".join(out) + "\n")

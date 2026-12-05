@@ -35,3 +35,4 @@
 - 선수와 성적은 가상 데이터라고 명시한다. 실제 기록처럼 쓰지 않는다.
 - 실행 결과를 지어내지 않는다. 직접 실행해 나온 값만 쓰고, 실행하지 못하면 그렇게 알린다.
 - 6번(알게 된 점과 느낀점)은 대신 쓰지 않는다. 배점이 가장 크고 본인 경험이어야 한다. 빈 제목만 두고, 요청하면 질문을 던져 사용자의 답을 다듬는다.
+- SQL 코드(sql/*.sql)는 수업 실습 자료(1~7·11~13주차 과제)에 나온 문법만 쓴다: int/char/float, not null, primary key, foreign key ... references, unique, check, default, on update cascade, insert(한 행씩), 쉼표 조인, where(=, <>, 비교, and/or, in, like, between, is null), order by, avg/max/min/count/sum + as '별칭', group by/having, 서브쿼리(=, >, in), create view, update, delete, alter, drop table. 윈도 함수·EXISTS·UNION·WITH·JOIN ON·CASE·사칙연산·LIMIT·DISTINCT는 쓰지 않는다. 이 규칙은 PART5.md의 '질의 조건'보다 우선한다.
